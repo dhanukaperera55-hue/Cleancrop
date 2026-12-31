@@ -47,6 +47,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
 #sbUser>div{min-width:0;}
 #sbUser .sb-name{overflow-wrap:anywhere;font-weight:600;font-size:13px;line-height:1.2;}
 #sbUser .sb-role{font-size:11.5px;color:var(--muted-c);}
+#userPick label{display:block;font-size:11.5px;color:var(--muted-c);margin-bottom:4px;}
 #userPick select{width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:12.5px;font-family:inherit;background:#fff;outline:none;}
 
 /* ── Main area ── */

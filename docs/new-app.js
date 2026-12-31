@@ -463,6 +463,13 @@ function render(){
   else if(document.activeElement===document.body) refocus(lastFocus);
 }
 
+// Who a manager can preview. Supervisors look after a site; everyone else is a worker, and so is a supervisor who also has shifts.
+function previewPeople(role){
+  const supervises=e=>db.sites.some(s=>s.supervisor===e.id);
+  const hasShifts=e=>db.shifts.some(s=>s.assignedTo===e.id) || db.jobs.some(j=>j.assignedTo===e.id);
+  return db.employees.filter(e=> role==='supervisor' ? supervises(e) : !supervises(e)||hasShifts(e));
+}
+
 function paintSidebar(auth){
   // role seg
   // Only managers can see the role toggle
@@ -474,18 +481,14 @@ function paintSidebar(auth){
   if(auth.role!=='manager'){
     S.fieldEmp=S.supEmp=auth.employeeId;
     up.style.display='none';
-  } else if(S.role==='field'){
-    if(!db.employees.some(e=>e.id===S.fieldEmp) && db.employees.length) S.fieldEmp = db.employees[0].id;
+  } else if(S.role==='field' || S.role==='supervisor'){
+    const field=S.role==='field', key=field?'fieldEmp':'supEmp', list=previewPeople(S.role);
+    if(!list.some(e=>e.id===S[key])) S[key]=list[0]?.id||'';
     up.style.display='block';
-    up.innerHTML=`<select aria-label="Worker to show" onchange="app.setFieldEmp(this.value)">
-        ${db.employees.map(e=>`<option value="${e.id}" ${e.id===S.fieldEmp?'selected':''}>${esc(e.name)}${e.status==='sick'?' (sick)':''}</option>`).join('')}
-      </select>`;
-  } else if(S.role==='supervisor'){
-    if(!db.employees.some(e=>e.id===S.supEmp) && db.employees.length) S.supEmp = db.employees[0].id;
-    up.style.display='block';
-    up.innerHTML=`<select aria-label="Supervisor to show" onchange="app.setSupEmp(this.value)">
-        ${db.employees.map(e=>`<option value="${e.id}" ${e.id===S.supEmp?'selected':''}>${esc(e.name)}</option>`).join('')}
-      </select>`;
+    up.innerHTML = list.length ? `<label for="viewingAs">Viewing as</label>
+      <select id="viewingAs" onchange="app.${field?'setFieldEmp':'setSupEmp'}(this.value)">
+        ${list.map(e=>`<option value="${e.id}" ${e.id===S[key]?'selected':''}>${esc(e.name)}${e.status==='sick'?' (sick)':''}</option>`).join('')}
+      </select>` : `<div class="s">${field?'No workers yet.':'No site has a supervisor yet.'}</div>`;
   } else { up.style.display='none'; }
   // nav items (sidebar)
   const NAV_ICONS = {
@@ -2060,10 +2063,7 @@ const app = {
     app.toggleMenu(false);
     S.role=r;
     if(r==='field'){ S.view='field'; }
-    else if(r==='supervisor'){
-      S.view='calendar';
-      if(!S.supEmp){ const firstSup=db.employees.find(e=>db.sites.some(s=>s.supervisor===e.id)); S.supEmp=firstSup?firstSup.id:(db.employees[0]?.id||''); }
-    }
+    else if(r==='supervisor'){ S.view='calendar'; }
     else { S.view='dashboard'; }
     render();
   },
